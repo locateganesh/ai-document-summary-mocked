@@ -1,10 +1,10 @@
 description: Mocked document summarization evaluation
 
 prompts:
-  - /Users/ganyadav/Documents/Learn/excelerator/workshop/ai-document-summary-mocked/src/prompts/summary.txt
+  - file://src/prompts/summary.txt
 
 providers:
-  - /Users/ganyadav/Documents/Learn/excelerator/workshop/ai-document-summary-mocked/promptfoo/mock-provider.js
+  - file://promptfoo/mock-provider.js
 
 tests:
   - description: Preserve revenue and expansion facts
