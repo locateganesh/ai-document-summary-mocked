@@ -1,0 +1,10 @@
+{
+  "name": "ai-document-summary-mocked",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node src/app.js",
+    "test": "node --test"
+  }
+}

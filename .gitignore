@@ -1,0 +1,6 @@
+node_modules/
+.env
+.promptfoo/
+promptfoo-results/
+results.json
+report.html

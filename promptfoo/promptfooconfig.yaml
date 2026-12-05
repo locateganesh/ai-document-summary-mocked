@@ -1,0 +1,50 @@
+description: Mocked document summarization evaluation
+
+prompts:
+  - /Users/ganyadav/Documents/Learn/excelerator/workshop/ai-document-summary-mocked/src/prompts/summary.txt
+
+providers:
+  - /Users/ganyadav/Documents/Learn/excelerator/workshop/ai-document-summary-mocked/promptfoo/mock-provider.js
+
+tests:
+  - description: Preserve revenue and expansion facts
+    vars:
+      document: |
+        Acme Technologies announced its annual results.
+        Revenue increased by 25 percent.
+        The company expanded into three new markets.
+        Employee strength increased to 500.
+    assert:
+      - type: contains
+        value: "25 percent"
+      - type: contains
+        value: "three new markets"
+      - type: not-contains
+        value: "10 million"
+
+  - description: Preserve investment and timeline
+    vars:
+      document: |
+        The board approved a new investment of $10 million.
+        The project will begin in January 2027.
+        The expected completion date is December 2027.
+    assert:
+      - type: contains
+        value: "$10 million"
+      - type: contains
+        value: "January 2027"
+      - type: contains
+        value: "December 2027"
+
+  - description: Do not invent unsupported details
+    vars:
+      document: |
+        The company was established in 2020.
+        It currently operates in Bangalore.
+    assert:
+      - type: contains
+        value: "2020"
+      - type: contains
+        value: "Bangalore"
+      - type: not-contains
+        value: "London"

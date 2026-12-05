@@ -1,0 +1,109 @@
+name: AI Document Summary CI/CD
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test-and-evaluate:
+    name: Unit tests and Promptfoo evaluation
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run unit tests
+        run: npm test
+
+      - name: Run mocked Promptfoo evaluation
+        run: |
+          npx --yes promptfoo@latest eval \
+            -c promptfoo/promptfooconfig.yaml \
+            -o promptfoo-results.json
+
+      - name: Upload evaluation results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: promptfoo-evaluation
+          path: promptfoo-results.json
+          if-no-files-found: ignore
+
+  docker-build-push:
+    name: Build and push Docker Hub image
+    needs: test-and-evaluate
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Login to Docker Hub
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build and push
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: |
+            ${{ secrets.DOCKERHUB_USERNAME }}/ai-document-summary:${{ github.sha }}
+            ${{ secrets.DOCKERHUB_USERNAME }}/ai-document-summary:latest
+
+  deploy:
+    name: Deploy with Docker Compose
+    needs: docker-build-push
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: self-hosted
+    environment: production
+    steps:
+      - name: Checkout deployment files
+        uses: actions/checkout@v4
+
+      - name: Login to Docker Hub
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Pull and deploy exact tested image
+        env:
+          IMAGE: ${{ secrets.DOCKERHUB_USERNAME }}/ai-document-summary:${{ github.sha }}
+        run: |
+          docker compose pull
+          docker compose up -d --no-build --remove-orphans
+
+      - name: Verify container health
+        run: |
+          for attempt in $(seq 1 20); do
+            status="$(docker inspect --format='{{.State.Health.Status}}' summary-api 2>/dev/null || true)"
+            if [ "$status" = "healthy" ]; then
+              echo "Application is healthy"
+              exit 0
+            fi
+            sleep 3
+          done
+          docker compose logs --tail=100
+          exit 1
