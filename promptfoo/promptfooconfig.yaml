@@ -1,10 +1,10 @@
 description: Mocked document summarization evaluation
 
 prompts:
-  - file://src/prompts/summary.txt
+  - file://../src/prompts/summary.txt
 
 providers:
-  - file://promptfoo/mock-provider.js
+  - file://../promptfoo/mock-provider.js
 
 tests:
   - description: Preserve revenue and expansion facts
